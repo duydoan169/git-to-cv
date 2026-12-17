@@ -1,0 +1,66 @@
+spring:
+  application:
+    name: git-to-cv
+  config:
+    # Loads ../.env when you run from backend/ (optional: no error if missing)
+    import: optional:file:../.env[.properties]
+
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:git_to_cv_db}
+    username: ${MYSQL_USER:}
+    password: ${MYSQL_PASSWORD}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema, Hibernate only checks it
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+server:
+  port: ${SERVER_PORT:8080}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  cors:
+    frontend-origin: ${FRONTEND_ORIGIN:http://localhost:5173}
+
+  github:
+    base-url: https://api.github.com
+    token: ${GITHUB_TOKEN}
+    connect-timeout-ms: ${GITHUB_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${GITHUB_READ_TIMEOUT_MS:10000}
+
+  gemini:
+    base-url: https://generativelanguage.googleapis.com
+    api-key: ${GEMINI_API_KEY}
+    model: ${GEMINI_MODEL:gemini-flash-lite-latest}
+    thinking-level: ${GEMINI_THINKING_LEVEL:low}
+    connect-timeout-ms: ${GEMINI_CONNECT_TIMEOUT_MS:5000}
+    read-timeout-ms: ${GEMINI_READ_TIMEOUT_MS:20000}
+
+  http:
+    max-retries: ${HTTP_MAX_RETRIES:3}
+    analyze-time-budget-ms: ${ANALYZE_TIME_BUDGET_MS:30000}
+
+  rate-limit:
+    daily-limit-per-ip: ${AI_DAILY_LIMIT_PER_IP:15}
+    timezone: ${RATE_LIMIT_TIMEZONE:Asia/Ho_Chi_Minh}
+    trust-forwarded-headers: ${TRUST_FORWARDED_HEADERS:false}
+
+  scan:
+    timeline-commit-limit: ${TIMELINE_COMMIT_LIMIT:100}
+    author-discovery-commit-limit: ${AUTHOR_DISCOVERY_COMMIT_LIMIT:300}
+
+  diff:
+    max-chars-per-file: ${DIFF_MAX_CHARS_PER_FILE:4000}
+    max-input-tokens: ${DIFF_MAX_INPUT_TOKENS:12000}
