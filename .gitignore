@@ -33,3 +33,6 @@ backups/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Context
+project-context.md
