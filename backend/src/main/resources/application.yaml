@@ -1,13 +1,17 @@
 spring:
-  application:
-    name: git-to-cv
   config:
+    activate:
+      on-profile: "!test"
     # Loads ../.env when you run from backend/ (optional: no error if missing)
     import: optional:file:../.env[.properties]
+---
+spring:
+  application:
+    name: git-to-cv
 
   datasource:
     url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:git_to_cv_db}
-    username: ${MYSQL_USER:}
+    username: ${MYSQL_USER}
     password: ${MYSQL_PASSWORD}
 
   jpa:

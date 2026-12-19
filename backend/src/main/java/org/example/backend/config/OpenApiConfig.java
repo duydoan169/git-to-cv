@@ -1,0 +1,19 @@
+package org.example.backend.config;
+
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Info;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+@Configuration
+public class OpenApiConfig {
+
+	@Bean
+	public OpenAPI openApi() {
+		return new OpenAPI()
+				.info(new Info()
+						.title("Git-to-CV API")
+						.version("1.0.0")
+						.description("Backend API for turning public GitHub commit activity into evidence-linked CV bullets."));
+	}
+}
