@@ -45,11 +45,12 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 - **Actions:**
   1. Run `.\gradlew.bat -version` from `backend/` and confirm Java 21 / Gradle 9.9.4.
   2. Run `.\gradlew.bat compileJava compileTestJava --no-daemon` to verify dependency resolution for Spring Boot 4.2.0, `springdoc-openapi-starter-webmvc-ui:3.2.0`, and Testcontainers artifacts.
-  3. Record actual API/package details for implementation:
-     - **Testcontainers 2.x:** confirm `org.testcontainers:mysql` resolves cleanly and note the exact `MySQLContainer` package import (`org.testcontainers.mysql.MySQLContainer` vs. `org.testcontainers.containers.MySQLContainer`).
-     - **Jackson 3 vs. Jackson 2:** confirm which `ObjectMapper` package is on the classpath (`tools.jackson.databind.ObjectMapper` vs. `com.fasterxml.jackson.databind.ObjectMapper`).
-     - **Spring Framework 7:** check `HandlerMethodValidationException` (`isForReturnValue()`, `getParameterValidationResults()`, `getBeanResults()`), `NoResourceFoundException`, and `DataSourceProperties` package/API in Boot 4.2.0.
-     - **SpringDoc 3.2.0:** check which auto-configuration classes are needed under `@WebMvcTest` for `/v3/api-docs` and `/swagger-ui.html`.
+  3. Record actual API/package details for implementation *(completed in Task 1)*:
+     - **Testcontainers 2.x (`2.0.5`):** `org.testcontainers:mysql` failed to resolve and was updated in `backend/build.gradle` to `org.testcontainers:testcontainers-mysql` (BOM-managed, no version pinned). Canonical import is non-generic `org.testcontainers.mysql.MySQLContainer`.
+     - **Jackson 3 (`3.1.8`):** `ObjectMapper` is `tools.jackson.databind.ObjectMapper`; annotations remain in `com.fasterxml.jackson.annotation.*` (`jackson-annotations:2.21`).
+     - **Spring Framework 7 (`7.1.0`):** `HandlerMethodValidationException` exposes `isForReturnValue()`, `getParameterValidationResults()`, `getCrossParameterValidationResults()`, and `visitResults(Visitor)` (no `getBeanResults()`). `NoResourceFoundException` uses a 3-arg constructor `(HttpMethod, String, String)`.
+     - **Spring Boot `4.2.0` relocations:** `org.springframework.boot.jdbc.autoconfigure.DataSourceProperties` and `org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest`.
+     - **SpringDoc `3.2.0`:** `SpringDocConfiguration`, `SpringDocWebMvcConfiguration`, and `SwaggerConfig` (exact `@WebMvcTest` imports confirmed in Task 4).
 - **Expected result:** `compileJava` and `compileTestJava` succeed with zero dependency errors, and the exact imports for Tasks 2–7 are confirmed.
 - **Note:** Only adjust `backend/build.gradle` if an existing declared coordinate fails to resolve in Spring Boot 4.2.0; stop and confirm before changing dependencies.
 
@@ -99,12 +100,13 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 
 ---
 
-### Task 3: Configurable CORS
+### Task 3: Configurable CORS *(Completed)*
 - **Depends on:** Task 2 (`CorsProperties`)
 - **Can run in parallel with:** Tasks 4, 5
-- **Files to create:**
+- **Files created:**
   - `backend/src/main/java/org/example/backend/config/CorsConfig.java`
   - `backend/src/test/java/org/example/backend/config/CorsConfigTest.java`
+- **Implementation notes:** Uses existing `CorsProperties` unchanged; tested with Boot `4.2.0` `@WebMvcTest` (`org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest`) and a non-localhost origin (`https://app.example.com`).
 - **Actions:**
   1. Implement `WebMvcConfigurer` in `CorsConfig`, injecting `CorsProperties`.
   2. In `addCorsMappings(CorsRegistry registry)`:
@@ -121,13 +123,14 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 
 ---
 
-### Task 4: Minimal OpenAPI Metadata & Endpoint Verification
+### Task 4: Minimal OpenAPI Metadata & Endpoint Verification *(Completed)*
 - **Depends on:** Task 1
 - **Can run in parallel with:** Tasks 2, 3, 5
-- **Files to create:**
+- **Files created:**
   - `backend/src/main/java/org/example/backend/config/OpenApiConfig.java`
   - `backend/src/test/java/org/example/backend/config/OpenApiConfigTest.java`
   - `backend/src/test/java/org/example/backend/config/OpenApiEndpointsTest.java`
+- **Implementation notes:** Tested SpringDoc `3.2.0` under Boot `4.2.0` `@WebMvcTest` without DB/Docker by adding `@EnableConfigurationProperties(CorsProperties.class)` (because `CorsConfig` is scanned) and `@ImportAutoConfiguration` for `SpringDocConfiguration`, `SpringDocConfigProperties`, `SpringDocWebMvcConfiguration`, `SwaggerConfig`, `SwaggerUiConfigProperties`, and `SwaggerUiOAuthProperties`.
 - **Actions:**
   1. Create `OpenApiConfig` exposing an `OpenAPI` `@Bean` with `Info`:
      - `title`: `"Git-to-CV API"`
@@ -143,15 +146,16 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 
 ---
 
-### Task 5: `ErrorResponse`, `ApiException`, and `GlobalExceptionHandler`
+### Task 5: `ErrorResponse`, `ApiException`, and `GlobalExceptionHandler` *(Completed)*
 - **Depends on:** Task 1
 - **Can run in parallel with:** Tasks 2, 3, 4
-- **Files to create:**
+- **Files created:**
   - `backend/src/main/java/org/example/backend/model/dto/response/ErrorResponse.java`
   - `backend/src/main/java/org/example/backend/exception/ApiException.java`
   - `backend/src/main/java/org/example/backend/exception/GlobalExceptionHandler.java`
   - `backend/src/test/java/org/example/backend/model/dto/response/ErrorResponseSerializationTest.java`
   - `backend/src/test/java/org/example/backend/exception/GlobalExceptionHandlerTest.java`
+- **Implementation notes:** Uses Jackson 3 (`tools.jackson.databind.ObjectMapper`, `JsonNode.asString()`) in `ErrorResponseSerializationTest`, `com.fasterxml.jackson.annotation.JsonInclude(NON_NULL)` on `ErrorResponse`, Spring Framework `7.1.0` `HandlerMethodValidationException` (`isForReturnValue()` + `getParameterValidationResults()`), deterministic `500` for `ConstraintViolationException`, and 3-arg `NoResourceFoundException(HttpMethod, String, String)` in unit tests.
 - **Actions:**
   1. Create `ErrorResponse` with Lombok `@Data`, `@Builder`, `@JsonInclude(JsonInclude.Include.NON_NULL)`:
      - `timestamp` (`LocalDateTime`, populated with `LocalDateTime.now(ZoneOffset.UTC)`)
@@ -186,18 +190,21 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 
 ---
 
-### Task 6: Shared Testcontainers MySQL Infrastructure & `application-test.yaml`
+### Task 6: Shared Testcontainers MySQL Infrastructure & `application-test.yaml` *(Completed)*
 - **Depends on:** Task 1, Task 2
-- **Files to create:**
+- **Files created:**
   - `backend/src/test/resources/application-test.yaml`
-  - `backend/src/test/java/org/example/backend/TestcontainersConfig.java` *(or `AbstractIntegrationTest.java`, choosing whichever fits Spring Boot 4.2.0 cleanly)*
+  - `backend/src/test/java/org/example/backend/TestcontainersConfig.java`
+- **Files modified:**
+  - `backend/src/test/java/org/example/backend/BackendApplicationTests.java` *(updated here so Task 6 verifies startup with MySQL + Flyway directly)*
+- **Implementation notes:** Uses `@TestConfiguration(proxyBeanMethods = false)` with `@Bean @ServiceConnection MySQLContainer` (`org.testcontainers.mysql.MySQLContainer`, non-generic, Testcontainers `2.0.5`, image `mysql:8.4`). `application-test.yaml` supplies safe dummy values for `app.github.token` and `app.gemini.api-key`, keeps Flyway enabled and `ddl-auto: validate`, and omits hardcoded datasource credentials; `.env` isolation comes from the `!test` guard in `application.yaml`.
 - **Actions:**
   1. Create `application-test.yaml`:
      - Do **not** rely on clearing `spring.config.import` inside `application-test.yaml`; Spring Boot processes imports from `application.yaml` during Config Data loading before profile-specific overrides can undo them. Isolation is enforced by the `spring.config.activate.on-profile: "!test"` document guard in `application.yaml` (Task 2).
      - Provide safe, non-secret dummy values for `app.github.token` and `app.gemini.api-key` (and any other required non-datasource properties).
      - Do not hardcode datasource URL/username/password (`@ServiceConnection` supplies them dynamically).
      - Keep `spring.flyway.enabled: true`, `spring.flyway.locations: classpath:db/migration`, and `spring.jpa.hibernate.ddl-auto: validate`.
-  2. Create the reusable Testcontainers MySQL helper using `MySQLContainer` (verified import from Task 1) and `@ServiceConnection`, using a singleton/shared container lifecycle so future integration tests reuse the container without restarting MySQL per class.
+  2. Create the reusable Testcontainers MySQL helper using non-generic `org.testcontainers.mysql.MySQLContainer` (Testcontainers `2.0.5`) and `@ServiceConnection`, using a singleton/shared container lifecycle so future integration tests reuse the container without restarting MySQL per class.
   3. Confirm unit tests (Tasks 2–5) do not import or extend the Testcontainers helper.
 - **Verify:** Compiles cleanly via `.\gradlew.bat compileTestJava --no-daemon`.
 
@@ -242,11 +249,11 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 
 | Area | What to Verify in Task 1 / Implementation |
 |---|---|
-| **Testcontainers 2.x + Boot 4.2.0** | Resolution of unversioned `org.testcontainers:mysql` and exact `MySQLContainer` package import (`org.testcontainers.mysql.MySQLContainer` vs. `org.testcontainers.containers.MySQLContainer`). |
-| **Jackson 3 vs. Jackson 2** | Exact `ObjectMapper` package (`tools.jackson.databind.ObjectMapper` vs. `com.fasterxml.jackson.databind.ObjectMapper`) and `LocalDateTime` serialization format in `ErrorResponseSerializationTest`. |
-| **SpringDoc 3.2.0 + `@WebMvcTest`** | Auto-configuration classes required in `OpenApiEndpointsTest` so `/v3/api-docs` and `/swagger-ui.html` load without JPA/DataSource/Docker. |
-| **Spring Framework 7 Validation APIs** | Exact `HandlerMethodValidationException` (`isForReturnValue()`, parameter/bean result accessors) and `NoResourceFoundException` signatures in `GlobalExceptionHandler` and its tests. |
-| **`DataSourceProperties` in Boot 4.2.0** | Exact package and interaction with `DataSourceCredentialsValidator` (ensuring slice tests without a datasource do not trigger it). |
+| **Testcontainers 2.x + Boot 4.2.0** | **Resolved in Task 1:** updated `org.testcontainers:mysql` → `org.testcontainers:testcontainers-mysql` (BOM-managed `2.0.5`); canonical import is non-generic `org.testcontainers.mysql.MySQLContainer`. |
+| **Jackson 3 vs. Jackson 2** | **Verified in Task 1:** `tools.jackson.databind.ObjectMapper` (`3.1.8`); annotations in `com.fasterxml.jackson.annotation.*` (`2.21`). Verify `LocalDateTime` serialization format in `ErrorResponseSerializationTest`. |
+| **SpringDoc 3.2.0 + `@WebMvcTest`** | Auto-configuration classes (`SpringDocConfiguration`, `SpringDocWebMvcConfiguration`, `SwaggerConfig`) required in `OpenApiEndpointsTest` so `/v3/api-docs` and `/swagger-ui.html` load without JPA/DataSource/Docker. |
+| **Spring Framework 7 Validation APIs** | **Verified in Task 1 (`7.1.0`):** `HandlerMethodValidationException` (`isForReturnValue()`, `getParameterValidationResults()`, `getCrossParameterValidationResults()`, `visitResults(Visitor)`); 3-arg `NoResourceFoundException(HttpMethod, String, String)`. |
+| **`DataSourceProperties` in Boot 4.2.0** | **Verified in Task 1:** `org.springframework.boot.jdbc.autoconfigure.DataSourceProperties`. Ensure slice tests without a datasource do not trigger `DataSourceCredentialsValidator`. |
 | **Config Data `.env` import isolation** | Confirm multi-document `spring.config.activate.on-profile: "!test"` in `application.yaml` skips `../.env` when `@ActiveProfiles("test")` is active while still importing `../.env` during normal runs from `backend/`. |
 
 ---
