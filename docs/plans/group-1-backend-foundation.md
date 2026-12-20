@@ -56,8 +56,9 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 
 ---
 
-### Task 2: Configuration & Validated `@ConfigurationProperties`
+### Task 2: Configuration & Validated `@ConfigurationProperties` *(Completed)*
 - **Depends on:** Task 1
+- **Implementation notes:** Implemented the 7 `@Validated` Java `record` `@ConfigurationProperties` classes, `@ConfigurationPropertiesScan` on `BackendApplication`, the multi-document `on-profile: "!test"` guard in `application.yaml`, and `DataSourceCredentialsValidator` validating `ObjectProvider<JdbcConnectionDetails>`. `ConfigurationPropertiesValidationTest` removes `application-test.yaml` inside `missingRequiredEnvPlaceholdersFailResolution` so dummy test values do not mask missing placeholders in `application.yaml`.
 - **Files to modify:**
   - `backend/src/main/resources/application.yaml`
   - `backend/src/main/java/org/example/backend/BackendApplication.java`
@@ -210,8 +211,9 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 
 ---
 
-### Task 7: Integration Context-Startup Test
+### Task 7: Integration Context-Startup Test *(Completed)*
 - **Depends on:** Tasks 2–6
+- **Implementation notes:** Completed alongside Task 6; `BackendApplicationTests#contextLoads()` passes against Testcontainers MySQL 8.4 with Flyway enabled, empty `db/migration/`, `ddl-auto: validate`, no `.env` property source, and all Group 1 beans present.
 - **Files to modify:**
   - `backend/src/test/java/org/example/backend/BackendApplicationTests.java`
 - **Actions:**
@@ -223,8 +225,9 @@ Tasks **3**, **4**, and **5** are independent of each other once Tasks 1–2 are
 
 ---
 
-### Task 8: Full Verification Run & Diff Review
+### Task 8: Full Verification Run & Diff Review *(Completed)*
 - **Depends on:** Tasks 2–7
+- **Implementation notes:** Full `.\gradlew.bat test --no-daemon` passed (**52/52 tests**, 0 failures, 0 errors, 0 skipped) and Group 1 was committed as `94f637d`.
 - **Files modified:** None
 - **Verification commands (run from `backend/`):**
   1. Docker-free unit + web slice tests:

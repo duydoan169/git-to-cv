@@ -1,7 +1,7 @@
 # Group 1 Specification: Backend Foundation and Shared Infrastructure
 
 - **Phase:** Phase 1 (v1.0) — Group 1
-- **Status:** Draft (pending review and approval)
+- **Status:** Approved
 - **Date:** 2026-12-19
 - **Scope:** Backend only (`backend/`). Frontend (`frontend/`) is out of scope and must not be modified.
 - **Prerequisites / Baseline:** Initial repository skeleton (`aa477f6`), Java 21 toolchain, Spring Boot 4.2.0, Gradle wrapper 9.9.4, MySQL (`git_to_cv_db`), `project_context.md`.
