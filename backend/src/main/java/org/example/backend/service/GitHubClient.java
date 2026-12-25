@@ -54,6 +54,17 @@ public interface GitHubClient {
 			String ifNoneMatch
 	);
 
+	default GitHubResponse<GitHubCommitDetailResponse> getCommit(String owner, String repo, String sha) {
+		return getCommit(owner, repo, sha, null);
+	}
+
+	GitHubResponse<GitHubCommitDetailResponse> getCommit(
+			String owner,
+			String repo,
+			String sha,
+			String ifNoneMatch
+	);
+
 	record GitHubResponse<T>(
 			T body,
 			String etag,
@@ -96,5 +107,29 @@ public interface GitHubClient {
 	}
 
 	record GitHubCommitParent(String sha) {
+	}
+
+	record GitHubCommitDetailResponse(
+			String sha,
+			GitHubCommitStats stats,
+			List<GitHubCommitFile> files
+	) {
+	}
+
+	record GitHubCommitStats(
+			Integer total,
+			Integer additions,
+			Integer deletions
+	) {
+	}
+
+	record GitHubCommitFile(
+			String filename,
+			String status,
+			Integer additions,
+			Integer deletions,
+			Integer changes,
+			String patch
+	) {
 	}
 }

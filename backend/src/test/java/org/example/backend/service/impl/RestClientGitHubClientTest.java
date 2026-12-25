@@ -16,6 +16,8 @@ import org.example.backend.config.GitHubProperties;
 import org.example.backend.config.HttpProperties;
 import org.example.backend.exception.GitHubApiException;
 import org.example.backend.service.GitHubClient.GitHubCommit;
+import org.example.backend.service.GitHubClient.GitHubCommitDetailResponse;
+import org.example.backend.service.GitHubClient.GitHubCommitFile;
 import org.example.backend.service.GitHubClient.GitHubRepository;
 import org.example.backend.service.GitHubClient.GitHubResponse;
 import org.junit.jupiter.api.Test;
@@ -533,5 +535,126 @@ class RestClientGitHubClientTest {
 				.isInstanceOf(GitHubApiException.class)
 				.satisfies(ex -> assertThat(((GitHubApiException) ex).getCode())
 						.isEqualTo(GitHubApiException.GITHUB_UPSTREAM_ERROR));
+	}
+
+	@Test
+	void getCommitSendsRequiredHeadersAndDeserializesStatsAndFilesIncludingMissingPatch() {
+		TestHarness h = createHarness(0, 10_000, 30_000);
+		String sha = "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d";
+		String json = """
+				{
+				  "sha": "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d",
+				  "stats": { "total": 12, "additions": 9, "deletions": 3 },
+				  "files": [
+				    {
+				      "filename": "src/Main.java",
+				      "status": "modified",
+				      "additions": 7,
+				      "deletions": 3,
+				      "changes": 10,
+				      "patch": "@@ -1,3 +1,7 @@\\n+line"
+				    },
+				    {
+				      "filename": "assets/logo.png",
+				      "status": "added",
+				      "additions": 2,
+				      "deletions": 0,
+				      "changes": 2
+				    }
+				  ]
+				}
+				""";
+
+		HttpHeaders responseHeaders = new HttpHeaders();
+		responseHeaders.setETag("\"commit-etag-1\"");
+		h.server().expect(requestTo(BASE_URL + "/repos/octocat/Hello-World/commits/" + sha))
+				.andExpect(method(HttpMethod.GET))
+				.andExpect(header(HttpHeaders.AUTHORIZATION, "Bearer " + TEST_TOKEN))
+				.andExpect(header(HttpHeaders.ACCEPT, "application/vnd.github+json"))
+				.andExpect(header("X-GitHub-Api-Version", "2022-11-28"))
+				.andExpect(header(HttpHeaders.USER_AGENT, "git-to-cv"))
+				.andRespond(withSuccess(json, MediaType.APPLICATION_JSON).headers(responseHeaders));
+
+		GitHubResponse<GitHubCommitDetailResponse> response = h.client().getCommit("octocat", "Hello-World", sha);
+
+		assertThat(response.notModified()).isFalse();
+		assertThat(response.etag()).isEqualTo("\"commit-etag-1\"");
+		GitHubCommitDetailResponse body = response.body();
+		assertThat(body).isNotNull();
+		assertThat(body.sha()).isEqualTo(sha);
+		assertThat(body.stats().total()).isEqualTo(12);
+		assertThat(body.stats().additions()).isEqualTo(9);
+		assertThat(body.stats().deletions()).isEqualTo(3);
+		assertThat(body.files()).hasSize(2);
+		GitHubCommitFile first = body.files().get(0);
+		assertThat(first.filename()).isEqualTo("src/Main.java");
+		assertThat(first.status()).isEqualTo("modified");
+		assertThat(first.patch()).isEqualTo("@@ -1,3 +1,7 @@\n+line");
+		GitHubCommitFile second = body.files().get(1);
+		assertThat(second.filename()).isEqualTo("assets/logo.png");
+		assertThat(second.patch()).isNull();
+		h.server().verify();
+	}
+
+	@Test
+	void getCommitSendsIfNoneMatchAndHandles304NotModified() {
+		TestHarness h = createHarness(0, 10_000, 30_000);
+		String sha = "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d";
+		HttpHeaders responseHeaders = new HttpHeaders();
+		responseHeaders.setETag("\"cached-etag\"");
+
+		h.server().expect(requestTo(BASE_URL + "/repos/octocat/Hello-World/commits/" + sha))
+				.andExpect(method(HttpMethod.GET))
+				.andExpect(header(HttpHeaders.IF_NONE_MATCH, "\"cached-etag\""))
+				.andRespond(withStatus(HttpStatus.NOT_MODIFIED).headers(responseHeaders));
+
+		GitHubResponse<GitHubCommitDetailResponse> response =
+				h.client().getCommit("octocat", "Hello-World", sha, "\"cached-etag\"");
+
+		assertThat(response.notModified()).isTrue();
+		assertThat(response.body()).isNull();
+		assertThat(response.etag()).isEqualTo("\"cached-etag\"");
+		h.server().verify();
+	}
+
+	@Test
+	void getCommitMaps409ConflictTo502UpstreamErrorInsteadOfEmptyRepository() {
+		TestHarness h = createHarness(2, 10_000, 30_000);
+		String sha = "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d";
+		h.server().expect(requestTo(BASE_URL + "/repos/octocat/Hello-World/commits/" + sha))
+				.andRespond(withStatus(HttpStatus.CONFLICT));
+
+		assertThatThrownBy(() -> h.client().getCommit("octocat", "Hello-World", sha))
+				.isInstanceOf(GitHubApiException.class)
+				.satisfies(ex -> {
+					GitHubApiException apiEx = (GitHubApiException) ex;
+					assertThat(apiEx.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
+					assertThat(apiEx.getCode()).isEqualTo(GitHubApiException.GITHUB_UPSTREAM_ERROR);
+					assertThat(apiEx.getCode()).isNotEqualTo(RestClientGitHubClient.GITHUB_EMPTY_REPOSITORY);
+					assertThat(apiEx.getMessage()).doesNotContain(TEST_TOKEN);
+				});
+		assertThat(h.recordedSleeps()).isEmpty();
+		h.server().verify();
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "", "{not-valid-json" })
+	void getCommitMapsEmptyBodyAndMalformedJsonTo502WithoutLeakingDetails(String body) {
+		TestHarness h = createHarness(0, 10_000, 30_000);
+		String sha = "7fd1a60b01f91b314f59955a4e4d4e80d8edf11d";
+		h.server().expect(requestTo(BASE_URL + "/repos/octocat/Hello-World/commits/" + sha))
+				.andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+		assertThatThrownBy(() -> h.client().getCommit("octocat", "Hello-World", sha))
+				.isInstanceOf(GitHubApiException.class)
+				.satisfies(ex -> {
+					GitHubApiException apiEx = (GitHubApiException) ex;
+					assertThat(apiEx.getStatus()).isEqualTo(HttpStatus.BAD_GATEWAY);
+					assertThat(apiEx.getCode()).isEqualTo(GitHubApiException.GITHUB_UPSTREAM_ERROR);
+					assertThat(apiEx.getMessage()).isEqualTo("GitHub API returned an invalid response");
+					assertThat(apiEx.getMessage()).doesNotContain("not-valid-json");
+					assertThat(apiEx.getMessage()).doesNotContain(TEST_TOKEN);
+				});
+		h.server().verify();
 	}
 }

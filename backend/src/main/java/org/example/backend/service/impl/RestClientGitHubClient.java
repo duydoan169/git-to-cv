@@ -54,6 +54,9 @@ public class RestClientGitHubClient implements GitHubClient {
 	private static final ParameterizedTypeReference<List<GitHubCommit>> COMMIT_LIST_TYPE =
 			new ParameterizedTypeReference<>() {
 			};
+	private static final ParameterizedTypeReference<GitHubCommitDetailResponse> COMMIT_DETAIL_TYPE =
+			new ParameterizedTypeReference<>() {
+			};
 
 	private final GitHubProperties gitHubProperties;
 	private final HttpProperties httpProperties;
@@ -139,6 +142,21 @@ public class RestClientGitHubClient implements GitHubClient {
 				COMMIT_LIST_TYPE,
 				ifNoneMatch,
 				true
+		);
+	}
+
+	@Override
+	public GitHubResponse<GitHubCommitDetailResponse> getCommit(
+			String owner,
+			String repo,
+			String sha,
+			String ifNoneMatch
+	) {
+		return executeGet(
+				uriBuilder -> uriBuilder.path("/repos/{owner}/{repo}/commits/{sha}").build(owner, repo, sha),
+				COMMIT_DETAIL_TYPE,
+				ifNoneMatch,
+				false
 		);
 	}
 
