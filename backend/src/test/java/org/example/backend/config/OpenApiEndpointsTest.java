@@ -1,5 +1,6 @@
 package org.example.backend.config;
 
+import org.example.backend.service.CommitTimelineService;
 import org.example.backend.service.GitHubDiscoveryService;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.configuration.SpringDocConfiguration;
@@ -43,6 +44,9 @@ class OpenApiEndpointsTest {
 
 	@MockitoBean
 	private GitHubDiscoveryService gitHubDiscoveryService;
+
+	@MockitoBean
+	private CommitTimelineService commitTimelineService;
 
 	@Test
 	void apiDocsEndpointReturnsConfiguredMetadata() throws Exception {

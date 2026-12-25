@@ -120,16 +120,22 @@ public class RestClientGitHubClient implements GitHubClient {
 			String owner,
 			String repo,
 			String branch,
+			String author,
 			int page,
 			int perPage,
 			String ifNoneMatch
 	) {
 		return executeGet(
-				uriBuilder -> uriBuilder.path("/repos/{owner}/{repo}/commits")
-						.queryParam("sha", branch)
-						.queryParam("per_page", perPage)
-						.queryParam("page", page)
-						.build(owner, repo),
+				uriBuilder -> {
+					uriBuilder.path("/repos/{owner}/{repo}/commits")
+							.queryParam("sha", branch);
+					if (author != null && !author.isBlank()) {
+						uriBuilder.queryParam("author", author);
+					}
+					return uriBuilder.queryParam("per_page", perPage)
+							.queryParam("page", page)
+							.build(owner, repo);
+				},
 				COMMIT_LIST_TYPE,
 				ifNoneMatch,
 				true

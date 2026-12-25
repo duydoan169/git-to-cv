@@ -8,7 +8,7 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties(prefix = "app.scan")
 public record ScanProperties(
-		@Min(1) int timelineCommitLimit,
+		@Min(1) @Max(100) int timelineCommitLimit,
 		@Min(1) @Max(300) int authorDiscoveryCommitLimit
 ) {
 }

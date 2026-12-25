@@ -30,13 +30,25 @@ public interface GitHubClient {
 			int page,
 			int perPage
 	) {
-		return listCommits(owner, repo, branch, page, perPage, null);
+		return listCommits(owner, repo, branch, null, page, perPage, null);
+	}
+
+	default GitHubResponse<List<GitHubCommit>> listCommits(
+			String owner,
+			String repo,
+			String branch,
+			int page,
+			int perPage,
+			String ifNoneMatch
+	) {
+		return listCommits(owner, repo, branch, null, page, perPage, ifNoneMatch);
 	}
 
 	GitHubResponse<List<GitHubCommit>> listCommits(
 			String owner,
 			String repo,
 			String branch,
+			String author,
 			int page,
 			int perPage,
 			String ifNoneMatch
@@ -77,10 +89,10 @@ public interface GitHubClient {
 	) {
 	}
 
-	record GitHubCommitDetail(GitHubCommitAuthor author) {
+	record GitHubCommitDetail(GitHubCommitAuthor author, String message) {
 	}
 
-	record GitHubCommitAuthor(String name, String email) {
+	record GitHubCommitAuthor(String name, String email, String date) {
 	}
 
 	record GitHubCommitParent(String sha) {

@@ -158,6 +158,7 @@ class ConfigurationPropertiesValidationTest {
 	@ParameterizedTest
 	@ValueSource(strings = {
 			"app.scan.timeline-commit-limit=0",
+			"app.scan.timeline-commit-limit=101",
 			"app.scan.author-discovery-commit-limit=0",
 			"app.scan.author-discovery-commit-limit=301"
 	})
@@ -165,6 +166,18 @@ class ConfigurationPropertiesValidationTest {
 		contextRunner.withPropertyValues(validProperties())
 				.withPropertyValues(override)
 				.run(context -> assertThat(context).hasFailed());
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = { 1, 100 })
+	void scanPropertiesAcceptValidTimelineCommitLimitBoundaries(int limit) {
+		contextRunner.withPropertyValues(validProperties())
+				.withPropertyValues("app.scan.timeline-commit-limit=" + limit)
+				.run(context -> {
+					assertThat(context).hasNotFailed();
+					assertThat(context.getBean(ScanProperties.class).timelineCommitLimit())
+							.isEqualTo(limit);
+				});
 	}
 
 	@ParameterizedTest

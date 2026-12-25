@@ -198,8 +198,19 @@ class RestClientGitHubClientTest {
 				  {
 				    "sha": "abc123",
 				    "author": { "login": "octocat" },
-				    "commit": { "author": { "name": "Octo Cat", "email": "octo@example.com" } },
+				    "commit": {
+				      "message": "Add feature\\n\\nDetails",
+				      "author": { "name": "Octo Cat", "email": "octo@example.com", "date": "2026-12-20T08:15:30Z" }
+				    },
 				    "parents": [{ "sha": "def456" }]
+				  },
+				  {
+				    "sha": "def456",
+				    "author": null,
+				    "commit": {
+				      "author": { "name": "Jane Doe" }
+				    },
+				    "parents": []
 				  }
 				]
 				""";
@@ -210,10 +221,37 @@ class RestClientGitHubClientTest {
 		GitHubResponse<List<GitHubCommit>> response =
 				h.client().listCommits("octocat", "Hello-World", "develop", 2, 100);
 
-		assertThat(response.body()).hasSize(1);
-		assertThat(response.body().getFirst().sha()).isEqualTo("abc123");
-		assertThat(response.body().getFirst().author().login()).isEqualTo("octocat");
-		assertThat(response.body().getFirst().parents()).hasSize(1);
+		assertThat(response.body()).hasSize(2);
+		GitHubCommit first = response.body().getFirst();
+		assertThat(first.sha()).isEqualTo("abc123");
+		assertThat(first.author().login()).isEqualTo("octocat");
+		assertThat(first.commit().message()).isEqualTo("Add feature\n\nDetails");
+		assertThat(first.commit().author().date()).isEqualTo("2026-12-20T08:15:30Z");
+		assertThat(first.parents()).hasSize(1);
+
+		GitHubCommit second = response.body().get(1);
+		assertThat(second.commit().message()).isNull();
+		assertThat(second.commit().author().date()).isNull();
+		h.server().verify();
+	}
+
+	@Test
+	void listCommitsIncludesAuthorQueryParamOnlyWhenNonBlank() {
+		TestHarness h = createHarness(0, 10_000, 30_000);
+		h.server().expect(requestTo(
+						BASE_URL + "/repos/octocat/Hello-World/commits?sha=main&author=octocat&per_page=100&page=1"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+		h.server().expect(requestTo(BASE_URL + "/repos/octocat/Hello-World/commits?sha=main&per_page=100&page=1"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+		h.server().expect(requestTo(BASE_URL + "/repos/octocat/Hello-World/commits?sha=main&per_page=100&page=1"))
+				.andExpect(method(HttpMethod.GET))
+				.andRespond(withSuccess("[]", MediaType.APPLICATION_JSON));
+
+		assertThat(h.client().listCommits("octocat", "Hello-World", "main", "octocat", 1, 100, null).body()).isEmpty();
+		assertThat(h.client().listCommits("octocat", "Hello-World", "main", null, 1, 100, null).body()).isEmpty();
+		assertThat(h.client().listCommits("octocat", "Hello-World", "main", "   ", 1, 100, null).body()).isEmpty();
 		h.server().verify();
 	}
 

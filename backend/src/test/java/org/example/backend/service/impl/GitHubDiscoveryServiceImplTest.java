@@ -67,7 +67,7 @@ class GitHubDiscoveryServiceImplTest {
 		return new GitHubCommit(
 				sha,
 				login != null ? new GitHubUser(login) : null,
-				new GitHubCommitDetail(new GitHubCommitAuthor(name, email)),
+				new GitHubCommitDetail(new GitHubCommitAuthor(name, email, null), null),
 				parents
 		);
 	}
@@ -325,7 +325,7 @@ class GitHubDiscoveryServiceImplTest {
 				));
 
 		GitHubCommit nullParents = new GitHubCommit("c-null-parents", new GitHubUser("ghost"),
-				new GitHubCommitDetail(new GitHubCommitAuthor("Ghost", "g@e.com")), null);
+				new GitHubCommitDetail(new GitHubCommitAuthor("Ghost", "g@e.com", null), null), null);
 		List<GitHubCommit> commits = new ArrayList<>();
 		commits.add(commit("c-init", "alice", "Alice", "a@e.com", 0));
 		commits.add(commit("c-normal", "alice", "Alice", "a@e.com", 1));
