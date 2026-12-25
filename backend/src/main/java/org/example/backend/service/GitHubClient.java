@@ -1,0 +1,88 @@
+package org.example.backend.service;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import java.time.Instant;
+import java.util.List;
+
+public interface GitHubClient {
+
+	default GitHubResponse<List<GitHubRepository>> listUserRepositories(String username, int page, int perPage) {
+		return listUserRepositories(username, page, perPage, null);
+	}
+
+	GitHubResponse<List<GitHubRepository>> listUserRepositories(
+			String username,
+			int page,
+			int perPage,
+			String ifNoneMatch
+	);
+
+	default GitHubResponse<GitHubRepository> getRepository(String owner, String repo) {
+		return getRepository(owner, repo, null);
+	}
+
+	GitHubResponse<GitHubRepository> getRepository(String owner, String repo, String ifNoneMatch);
+
+	default GitHubResponse<List<GitHubCommit>> listCommits(
+			String owner,
+			String repo,
+			String branch,
+			int page,
+			int perPage
+	) {
+		return listCommits(owner, repo, branch, page, perPage, null);
+	}
+
+	GitHubResponse<List<GitHubCommit>> listCommits(
+			String owner,
+			String repo,
+			String branch,
+			int page,
+			int perPage,
+			String ifNoneMatch
+	);
+
+	record GitHubResponse<T>(
+			T body,
+			String etag,
+			boolean notModified,
+			String nextPageUrl
+	) {
+	}
+
+	record GitHubRepository(
+			Long id,
+			String name,
+			@JsonProperty("full_name") String fullName,
+			GitHubUser owner,
+			@JsonProperty("default_branch") String defaultBranch,
+			@JsonProperty("html_url") String htmlUrl,
+			String description,
+			String language,
+			boolean fork,
+			boolean archived,
+			@JsonProperty("private") Boolean isPrivate,
+			@JsonProperty("updated_at") Instant updatedAt
+	) {
+	}
+
+	record GitHubUser(String login) {
+	}
+
+	record GitHubCommit(
+			String sha,
+			GitHubUser author,
+			GitHubCommitDetail commit,
+			List<GitHubCommitParent> parents
+	) {
+	}
+
+	record GitHubCommitDetail(GitHubCommitAuthor author) {
+	}
+
+	record GitHubCommitAuthor(String name, String email) {
+	}
+
+	record GitHubCommitParent(String sha) {
+	}
+}

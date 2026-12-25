@@ -1,5 +1,6 @@
 package org.example.backend.config;
 
+import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
@@ -8,6 +9,6 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app.scan")
 public record ScanProperties(
 		@Min(1) int timelineCommitLimit,
-		@Min(1) int authorDiscoveryCommitLimit
+		@Min(1) @Max(300) int authorDiscoveryCommitLimit
 ) {
 }
